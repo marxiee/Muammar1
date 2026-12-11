@@ -1,0 +1,98 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Aturan default-deny untuk semua koleksi yang tidak terdaftar
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidBucket(data) {
+      return data.keys().hasAll(['name', 'createdAt'])
+        && data.keys().hasOnly(['name', 'description', 'createdAt'])
+        && data.name is string
+        && data.name.size() >= 3
+        && data.name.size() <= 63
+        && data.name.matches('^[a-z0-9-]+$')
+        && (!('description' in data) || (data.description is string && data.description.size() <= 200))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidItem(data) {
+      return data.keys().hasAll(['bucketId', 'path', 'name', 'type', 'size', 'mimeType', 'createdAt'])
+        && data.keys().hasOnly(['bucketId', 'path', 'name', 'type', 'size', 'mimeType', 'content', 'createdAt'])
+        && isValidId(data.bucketId)
+        && data.path is string
+        && data.path.size() <= 500
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 255
+        && data.type in ['folder', 'file']
+        && data.size is number
+        && data.size >= 0
+        && data.size <= 716800
+        && data.mimeType is string
+        && data.mimeType.size() >= 1
+        && data.mimeType.size() <= 150
+        && (!('content' in data) || (data.content is string && data.content.size() <= 1000000))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSeedMeta(data) {
+      return data.keys().hasAll(['seeded', 'seededAt'])
+        && data.keys().hasOnly(['seeded', 'seededAt'])
+        && data.seeded is bool
+        && data.seededAt is timestamp;
+    }
+
+    // Aplikasi simulasi ujian publik tanpa login dengan validasi skema ketat
+    match /buckets/{bucketId} {
+      allow get: if isValidId(bucketId);
+      allow list: if true;
+      allow create: if isValidId(bucketId)
+        && isValidBucket(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(bucketId)
+        && isValidBucket(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['description']);
+      allow delete: if isValidId(bucketId);
+    }
+
+    match /items/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if true;
+      allow create: if isValidId(itemId)
+        && isValidItem(incoming())
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/buckets/$(incoming().bucketId));
+      allow update: if false;
+      allow delete: if isValidId(itemId);
+    }
+
+    match /meta/{metaId} {
+      allow get: if isValidId(metaId);
+      allow list: if false;
+      allow create: if isValidId(metaId)
+        && isValidSeedMeta(incoming())
+        && incoming().seededAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /test/{testId} {
+      allow get: if isValidId(testId);
+      allow list, write: if false;
+    }
+  }
+}

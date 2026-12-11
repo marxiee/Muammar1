@@ -1,0 +1,6 @@
+{
+  "name": "Bucket Storage — Universitas Pamulang",
+  "description": "Simulasi Cloud Storage (Bucket Storage) untuk pengelolaan dokumen akademik dan administrasi Universitas Pamulang.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

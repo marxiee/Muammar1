@@ -1,0 +1,108 @@
+{
+  "entities": {
+    "Bucket": {
+      "title": "Bucket",
+      "description": "Wadah penyimpanan cloud (bucket) untuk mengelompokkan dokumen institusi.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Nama bucket unik (huruf kecil, angka, tanda hubung).",
+          "minLength": 3,
+          "maxLength": 63,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "description": {
+          "type": "string",
+          "description": "Deskripsi singkat kegunaan bucket.",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan bucket."
+        }
+      },
+      "required": ["name", "createdAt"]
+    },
+    "StorageItem": {
+      "title": "StorageItem",
+      "description": "Metadata folder atau file (dengan konten base64 data URL untuk file).",
+      "type": "object",
+      "properties": {
+        "bucketId": {
+          "type": "string",
+          "description": "ID dokumen bucket pemilik item.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "path": {
+          "type": "string",
+          "description": "Path folder tempat item berada (kosong untuk root, atau berakhiran '/').",
+          "maxLength": 500
+        },
+        "name": {
+          "type": "string",
+          "description": "Nama file atau folder.",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "type": {
+          "type": "string",
+          "enum": ["folder", "file"],
+          "description": "Tipe item: folder atau file."
+        },
+        "size": {
+          "type": "number",
+          "description": "Ukuran file dalam byte (0 untuk folder)."
+        },
+        "mimeType": {
+          "type": "string",
+          "description": "Tipe MIME item.",
+          "maxLength": 150
+        },
+        "content": {
+          "type": "string",
+          "description": "Isi file dalam format base64 data URL (khusus file, maks 700 KB biner).",
+          "maxLength": 1000000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu unggah atau pembuatan item."
+        }
+      },
+      "required": ["bucketId", "path", "name", "type", "size", "mimeType", "createdAt"]
+    },
+    "SeedMeta": {
+      "title": "SeedMeta",
+      "description": "Penanda bahwa inisialisasi data awal telah dijalankan.",
+      "type": "object",
+      "properties": {
+        "seeded": {
+          "type": "boolean"
+        },
+        "seededAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["seeded", "seededAt"]
+    }
+  },
+  "firestore": {
+    "/buckets/{bucketId}": {
+      "schema": { "$ref": "#/entities/Bucket" },
+      "description": "Koleksi daftar bucket penyimpanan cloud."
+    },
+    "/items/{itemId}": {
+      "schema": { "$ref": "#/entities/StorageItem" },
+      "description": "Koleksi metadata folder dan file beserta konten base64."
+    },
+    "/meta/{metaId}": {
+      "schema": { "$ref": "#/entities/SeedMeta" },
+      "description": "Status inisialisasi data awal (seeding)."
+    }
+  }
+}
